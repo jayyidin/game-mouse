@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Misi Ramadhan Anak Hebat</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            user-select: none; /* Mencegah seleksi teks secara tidak sengaja */
+            background-color: #f0fdf4;
+            overflow: hidden; /* Mencegah scroll saat main */
+        }
+        
+        /* Animasi mengambang */
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        /* Animasi Pop saat diklik */
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(0); opacity: 0; }
+        }
+        .pop-out {
+            animation: pop 0.3s forwards;
+        }
+
+        /* Kursor khusus agar lebih menarik */
+        .cursor-pointer { cursor: pointer; }
+        .cursor-grab { cursor: grab; }
+        .cursor-grabbing { cursor: grabbing; }
+
+        /* Area Game */
+        #game-area {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            background: white;
+            border-radius: 20px;
+            border: 4px solid #4ade80;
+            overflow: hidden;
+        }
+
+        .game-item {
+            position: absolute;
+            font-size: 3rem;
+            transition: transform 0.2s;
+        }
+        .game-item:hover {
+            transform: scale(1.1);
+        }
+
+        /* Menyembunyikan elemen */
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body class="h-screen w-screen flex items-center justify-center p-4">
+
+    <!-- Container Utama -->
+    <div class="max-w-4xl w-full bg-white rounded-3xl shadow-2xl overflow-hidden border-8 border-green-400">
+        
+        <!-- Header -->
+        <div class="bg-green-500 text-white text-center py-4 px-6 flex justify-between items-center">
+            <h1 class="text-3xl font-black tracking-wide">🌙 Misi Anak Hebat! 🤖</h1>
+            <div id="score-board" class="hidden bg-white text-green-600 px-4 py-2 rounded-full font-bold text-xl shadow-inner">
+                Skor: <span id="score">0</span> / <span id="target-score">10</span>
+            </div>
+        </div>
+
+        <!-- Area Konten Utama -->
+        <div class="p-6 md:p-10">
+            
+            <!-- Layar Mulai -->
+            <div id="start-screen" class="text-center animate-float space-y-6">
+                <div class="text-6xl mb-4">🕌🤖🌳📖</div>
+                <h2 class="text-4xl font-bold text-gray-800">Halo Teman-Teman!</h2>
+                <p class="text-xl text-gray-600 font-bold max-w-lg mx-auto">
+                    Hari ini kita akan belajar menggunakan mouse komputer melewati 30 Level seru sambil melakukan kebaikan.
+                </p>
+                <button id="start-btn" onclick="startGame()" class="mt-8 bg-yellow-400 hover:bg-yellow-500 text-yellow-900 font-black text-2xl py-4 px-10 rounded-full shadow-lg transform transition hover:scale-105 active:scale-95">
+                    MULAI BERMAIN! ▶️
+                </button>
+            </div>
+
+            <!-- Layar Game -->
+            <div id="game-screen" class="hidden space-y-4">
+                <div class="flex items-center space-x-4 bg-blue-50 p-4 rounded-xl border-2 border-blue-200">
+                    <div id="instruction-icon" class="text-5xl">🖱️</div>
+                    <div>
+                        <h3 id="level-title" class="text-2xl font-black text-blue-800">Level 1</h3>
+                        <p id="instruction-text" class="text-lg text-blue-600 font-bold">Instruksi ada di sini</p>
+                    </div>
+                </div>
+
+                <!-- Kotak Tempat Game Berlangsung -->
+                <div id="game-area">
+                    <!-- Elemen game akan ditambahkan oleh JavaScript di sini -->
+                </div>
+
+                <!-- Pesan Berhasil (Muncul saat level selesai) -->
+                <div id="success-message" class="hidden absolute inset-0 bg-green-500 bg-opacity-90 flex flex-col items-center justify-center rounded-2xl z-50">
+                    <div class="text-8xl mb-4 animate-bounce">⭐</div>
+                    <h2 class="text-5xl font-black text-white mb-6">Hebat Sekali!</h2>
+                    <button id="next-level-btn" onclick="nextLevel()" class="bg-white text-green-600 font-black text-2xl py-3 px-8 rounded-full shadow-lg transform transition hover:scale-105 active:scale-95">
+                        LANJUT KE LEVEL BERIKUTNYA ➡️
+                    </button>
+                </div>
+            </div>
+
+            <!-- Layar Galeri (Hadiah) -->
+            <div id="gallery-screen" class="hidden text-center space-y-4">
+                <h2 class="text-3xl font-black text-green-600">Alhamdulillah! 30 Misi Selesai! 🎉</h2>
+                <p class="text-lg text-gray-600 font-bold">Kamu sudah sangat pintar memakai mouse! Ini hadiah galeri foto untukmu. Klik kiri pada foto untuk melihatnya lebih besar!</p>
+                
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mt-6">
+                    <!-- Foto 1: Masjid -->
+                    <img src="https://images.unsplash.com/photo-1564769625905-50e93615e769?auto=format&fit=crop&w=400&q=80" alt="Masjid Indah" class="w-full h-32 object-cover rounded-xl border-4 border-green-200 cursor-pointer transform transition hover:scale-105" onclick="openModal(this.src, 'Masjid yang Indah dan Damai')">
+                    <!-- Foto 2: Hutan/Lingkungan -->
+                    <img src="https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=400&q=80" alt="Hutan Hijau" class="w-full h-32 object-cover rounded-xl border-4 border-green-200 cursor-pointer transform transition hover:scale-105" onclick="openModal(this.src, 'Hutan Ciptaan Allah yang Hijau')">
+                    <!-- Foto 3: Teknologi Panel Surya -->
+                    <img src="https://images.unsplash.com/photo-1509391366360-12000281cb9e?auto=format&fit=crop&w=400&q=80" alt="Panel Surya" class="w-full h-32 object-cover rounded-xl border-4 border-green-200 cursor-pointer transform transition hover:scale-105" onclick="openModal(this.src, 'Teknologi Panel Surya Ramah Lingkungan')">
+                    <!-- Foto 4: Al-Quran -->
+                    <img src="https://images.unsplash.com/photo-1603807008857-ad66b70431aa?auto=format&fit=crop&w=400&q=80" alt="Al-Quran" class="w-full h-32 object-cover rounded-xl border-4 border-green-200 cursor-pointer transform transition hover:scale-105" onclick="openModal(this.src, 'Membaca Al-Quran Memberi Cahaya')">
+                    <!-- Foto 5: Kurma/Ramadhan -->
+                    <img src="https://images.unsplash.com/photo-1596417765108-9df5d898fa50?auto=format&fit=crop&w=400&q=80" alt="Kurma" class="w-full h-32 object-cover rounded-xl border-4 border-green-200 cursor-pointer transform transition hover:scale-105" onclick="openModal(this.src, 'Buah Kurma Manis untuk Berbuka')">
+                    <!-- Foto 6: Robot -->
+                    <img src="https://images.unsplash.com/photo-1485827404703-89b55fcc595e?auto=format&fit=crop&w=400&q=80" alt="Robot" class="w-full h-32 object-cover rounded-xl border-4 border-green-200 cursor-pointer transform transition hover:scale-105" onclick="openModal(this.src, 'Teknologi Robot Masa Depan')">
+                </div>
+                
+                <button onclick="restartGame()" class="mt-8 bg-blue-500 hover:bg-blue-600 text-white font-black text-xl py-3 px-8 rounded-full shadow-lg">
+                    MAIN LAGI 🔄
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Modal Foto Besar -->
+    <div id="photo-modal" class="hidden fixed inset-0 bg-black bg-opacity-90 z-[100] flex flex-col items-center justify-center p-4">
+        <button onclick="closeModal()" class="absolute top-6 right-6 text-white text-5xl font-bold hover:text-red-400">&times;</button>
+        <img id="modal-img" src="" alt="Gambar Besar" class="max-h-[70vh] max-w-full rounded-2xl shadow-2xl border-4 border-white">
+        <p id="modal-caption" class="text-white text-2xl font-bold mt-6 text-center"></p>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInWithCustomToken, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- KONFIGURASI PENYIMPANAN CLOUD ---
+        let db, auth, userId = null;
+        let appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+        try {
+            const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+            if (firebaseConfig && Object.keys(firebaseConfig).length > 0) {
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                const initAuth = async () => {
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                };
+                initAuth();
+
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        userId = user.uid;
+                        loadProgress();
+                    }
+                });
+            }
+        } catch (error) {
+            console.warn("Sistem penyimpanan cloud belum tersedia.");
+        }
+
+        function saveProgress(level) {
+            if (!userId || !db) return;
+            const docRef = doc(db, 'artifacts', appId, 'users', userId, 'game_progress', 'save');
+            setDoc(docRef, { currentLevel: level }).catch(e => console.error("Gagal menyimpan:", e));
+        }
+
+        function loadProgress() {
+            if (!userId || !db) return;
+            const docRef = doc(db, 'artifacts', appId, 'users', userId, 'game_progress', 'save');
+            onSnapshot(docRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    const savedData = docSnap.data();
+                    if (savedData.currentLevel && savedData.currentLevel > 1 && savedData.currentLevel <= totalLevels) {
+                        currentLevel = savedData.currentLevel;
+                        const startBtn = document.getElementById('start-btn');
+                        if (startBtn) startBtn.innerHTML = `LANJUTKAN LEVEL ${currentLevel} ▶️`;
+                    }
+                }
+            }, (error) => {
+                console.error("Gagal memuat penyimpanan:", error);
+            });
+        }
+
+        // Ekspos fungsi ke window agar bisa dipanggil dari tag HTML 
+        window.startGame = startGame;
+        window.nextLevel = nextLevel;
+        window.openModal = openModal;
+        window.closeModal = closeModal;
+        window.restartGame = restartGame;
+
+        function restartGame() {
+            currentLevel = 1;
+            saveProgress(1);
+            location.reload();
+        }
+
+        // --- VARIABEL GAME ---
+        let currentLevel = 1;
+        const totalLevels = 30;
+        let score = 0;
+        let targetScore = 0;
+        let gameInterval = null;
+
+        // Elemen DOM
+        const startScreen = document.getElementById('start-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const galleryScreen = document.getElementById('gallery-screen');
+        const scoreBoard = document.getElementById('score-board');
+        const scoreEl = document.getElementById('score');
+        const targetScoreEl = document.getElementById('target-score');
+        const levelTitle = document.getElementById('level-title');
+        const instructionText = document.getElementById('instruction-text');
+        const instructionIcon = document.getElementById('instruction-icon');
+        const gameArea = document.getElementById('game-area');
+        const successMessage = document.getElementById('success-message');
+
+        // --- FUNGSI UTAMA ---
+
+        function startGame() {
+            startScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            scoreBoard.classList.remove('hidden');
+            loadLevel(currentLevel);
+        }
+
+        function updateScore() {
+            scoreEl.innerText = score;
+            if (score >= targetScore) {
+                levelComplete();
+            }
+        }
+
+        function levelComplete() {
+            clearInterval(gameInterval); // Hentikan kemunculan item jika ada
+            successMessage.classList.remove('hidden');
+            
+            if (currentLevel === totalLevels) {
+                document.getElementById('next-level-btn').innerText = "BUKA GALERI HADIAH 🎁";
+            }
+        }
+
+        function nextLevel() {
+            successMessage.classList.add('hidden');
+            gameArea.innerHTML = ''; // Bersihkan area game
+            currentLevel++;
+            saveProgress(currentLevel); // Simpan progres ke cloud setiap naik level
+            
+            if (currentLevel > totalLevels) {
+                showGallery();
+            } else {
+                loadLevel(currentLevel);
+            }
+        }
+
+        function showGallery() {
+            gameScreen.classList.add('hidden');
+            scoreBoard.classList.add('hidden');
+            galleryScreen.classList.remove('hidden');
+        }
+
+        // --- FUNGSI UTILITAS GAME ---
+        function getRandomPosition(elementSize) {
+            const areaWidth = gameArea.clientWidth;
+            const areaHeight = gameArea.clientHeight;
+            const x = Math.floor(Math.random() * (areaWidth - elementSize));
+            const y = Math.floor(Math.random() * (areaHeight - elementSize));
+            return { x, y };
+        }
+
+        function createGameItem(emoji, size, cursorClass) {
+            const el = document.createElement('div');
+            el.innerHTML = emoji;
+            el.className = `game-item ${cursorClass}`;
+            el.style.fontSize = size;
+            const pos = getRandomPosition(60); 
+            el.style.left = pos.x + 'px';
+            el.style.top = pos.y + 'px';
+            return el;
+        }
+
+        function setInstruction(tgtScore, title, text, icon) {
+            targetScore = tgtScore;
+            targetScoreEl.innerText = targetScore;
+            levelTitle.innerText = title;
+            instructionText.innerText = text;
+            instructionIcon.innerText = icon;
+        }
+
+        // --- GENERATOR LEVEL (TEMPLATE MEKANIK) ---
+        
+        // Mekanik 1: Geser Mouse (Hover)
+        function createHoverLevel(emoji, count, bgColor, grayscale = false) {
+            gameArea.style.backgroundColor = bgColor;
+            for (let i = 0; i < count; i++) {
+                const item = createGameItem(emoji, '3rem', 'cursor-default');
+                if(grayscale) item.style.filter = "grayscale(100%) opacity(80%)";
+                
+                item.onmouseenter = function() {
+                    if(!this.classList.contains('pop-out')){
+                        this.classList.add('pop-out'); score++; updateScore();
+                        setTimeout(() => this.remove(), 300);
+                    }
+                };
+                gameArea.appendChild(item);
+            }
+        }
+
+        // Mekanik 2: Klik Kiri Muncul/Hilang
+        function createClickLevel(emoji, intervalMs, bgColor) {
+            gameArea.style.backgroundColor = bgColor;
+            gameInterval = setInterval(() => {
+                if (score < targetScore) {
+                    const item = createGameItem(emoji, '3.5rem', 'cursor-pointer');
+                    item.onclick = function() {
+                        if(!this.classList.contains('pop-out')){
+                            this.classList.add('pop-out'); score++; updateScore();
+                            setTimeout(() => this.remove(), 300);
+                        }
+                    };
+                    gameArea.appendChild(item);
+                    setTimeout(() => { if (item.parentNode && !item.classList.contains('pop-out')) item.remove(); }, intervalMs * 1.5);
+                }
+            }, intervalMs);
+        }
+
+        // Mekanik 3: Drag and Drop
+        function createDragDropLevel(dropEmoji, dragEmojis, count, bgColor) {
+            gameArea.style.backgroundColor = bgColor;
+            
+            const bin = document.createElement('div');
+            bin.innerHTML = dropEmoji;
+            bin.style.fontSize = '6rem';
+            bin.style.position = 'absolute';
+            bin.style.bottom = '10px';
+            bin.style.right = '20px';
+            gameArea.appendChild(bin);
+
+            bin.ondragover = e => { e.preventDefault(); bin.style.transform = "scale(1.2)"; };
+            bin.ondragleave = e => { bin.style.transform = "scale(1)"; };
+            bin.ondrop = e => {
+                e.preventDefault(); bin.style.transform = "scale(1)";
+                const id = e.dataTransfer.getData("text");
+                const el = document.getElementById(id);
+                if (el) { el.remove(); score++; updateScore(); }
+            };
+
+            for (let i = 0; i < count; i++) {
+                const randomEmoji = dragEmojis[Math.floor(Math.random() * dragEmojis.length)];
+                const item = createGameItem(randomEmoji, '3rem', 'cursor-grab');
+                item.draggable = true; item.id = 'drag-' + i;
+                
+                item.ondragstart = function(e) { e.dataTransfer.setData("text", e.target.id); this.classList.add('opacity-50'); };
+                item.ondragend = function(e) { this.classList.remove('opacity-50'); };
+                gameArea.appendChild(item);
+            }
+        }
+
+        // Mekanik 4: Double Click
+        function createDoubleClickLevel(emojiBefore, emojiAfter, count, bgColor) {
+            gameArea.style.backgroundColor = bgColor;
+            for (let i = 0; i < count; i++) {
+                const item = createGameItem(emojiBefore, '3.5rem', 'cursor-pointer');
+                item.ondblclick = function() {
+                    if (this.innerHTML === emojiBefore) {
+                        this.innerHTML = emojiAfter; this.classList.add('animate-bounce');
+                        score++; updateScore();
+                        setTimeout(() => { this.classList.add('pop-out'); setTimeout(() => this.remove(), 300); }, 1000);
+                    }
+                };
+                item.onclick = e => e.preventDefault(); // cegah klik tunggal
+                gameArea.appendChild(item);
+            }
+        }
+
+        // Mekanik 5: Klik Kanan
+        function createRightClickLevel(emojiBefore, emojiAfter, count, bgColor) {
+            gameArea.style.backgroundColor = bgColor;
+            for (let i = 0; i < count; i++) {
+                const item = createGameItem(emojiBefore, '3.5rem', 'cursor-pointer');
+                item.oncontextmenu = function(e) {
+                    e.preventDefault(); // Cegah menu browser
+                    if (this.innerHTML === emojiBefore) {
+                        this.innerHTML = emojiAfter; this.style.fontSize = '4.5rem';
+                        this.classList.add('animate-bounce');
+                        score++; updateScore();
+                        setTimeout(() => { this.classList.add('pop-out'); setTimeout(() => this.remove(), 300); }, 1200);
+                    }
+                };
+                gameArea.appendChild(item);
+            }
+        }
+
+        // Mekanik 6: Scroll (Gulir Roda Mouse)
+        function createScrollLevel(emojiBefore, emojiAfter, count, bgColor) {
+            gameArea.style.backgroundColor = bgColor;
+            for (let i = 0; i < count; i++) {
+                // Gunakan cursor-ns-resize agar kursor berubah jadi panah atas-bawah
+                const item = createGameItem(emojiBefore, '3.5rem', 'cursor-ns-resize');
+                item.onwheel = function(e) {
+                    e.preventDefault(); // Cegah layar browser ikut tergulir
+                    if (this.innerHTML === emojiBefore) {
+                        this.innerHTML = emojiAfter; 
+                        this.classList.add('animate-bounce');
+                        score++; updateScore();
+                        setTimeout(() => { this.classList.add('pop-out'); setTimeout(() => this.remove(), 300); }, 1000);
+                    }
+                };
+                gameArea.appendChild(item);
+            }
+        }
+
+        // --- LOGIKA 20 LEVEL ---
+
+        function loadLevel(level) {
+            score = 0;
+            scoreEl.innerText = score;
+            gameArea.innerHTML = ''; 
+            gameArea.style.backgroundImage = 'none'; 
+            
+            switch(level) {
+                // TEMA 1-5: Perkenalan Mekanik
+                case 1:
+                    setInstruction(10, "Level 1: Panel Surya", "Teknologi Ramah Lingkungan! GESER MOUSE (Tanpa klik) di atas awan mendung untuk membersihkannya.", "↔️");
+                    createHoverLevel('☁️', 10, '#1e3a8a', true); break;
+                case 2:
+                    setInstruction(10, "Level 2: Kumpulkan Kurma", "Persiapan Buka Puasa! KLIK KIRI 1 KALI pada kurma sebelum menghilang.", "🖱️");
+                    createClickLevel('🧆', 900, '#fef3c7'); break;
+                case 3:
+                    setInstruction(6, "Level 3: Bersihkan Masjid", "KLIK KIRI, TAHAN, lalu GESER (Drag) sampah ke Tempat Sampah, lalu LEPAS.", "🤏");
+                    createDragDropLevel('🗑️', ['🥤', '📄', '🥫'], 6, '#dcfce7'); break;
+                case 4:
+                    setInstruction(8, "Level 4: Buka Al-Quran", "Waktunya Tadarus! KLIK KIRI 2 KALI (Double Click) cepat pada buku yang tertutup.", "🖱️🖱️");
+                    createDoubleClickLevel('📕', '📖', 8, '#f3e8ff'); break;
+                case 5:
+                    setInstruction(8, "Level 5: Robot Penanam Pohon", "Bantu Robot! KLIK KANAN (mouse sebelah kanan) pada tanah kosong untuk menanam pohon.", "🤖");
+                    createRightClickLevel('🟤', '🌳', 8, '#fed7aa'); break;
+                
+                // TEMA 6-10: Peningkatan Sedikit
+                case 6:
+                    setInstruction(10, "Level 6: Buka Gulungan Ilmu", "ARAHKAN mouse ke gulungan surat, lalu GULIR RODA MOUSE (Scroll) untuk membukanya!", "🖱️↕️");
+                    createScrollLevel('📜', '📖', 10, '#fef9c3'); break;
+                case 7:
+                    setInstruction(12, "Level 7: Lampion Ramadhan", "KLIK KIRI pada lampion menyala untuk mengumpulkannya. Ayo lebih cepat!", "🖱️");
+                    createClickLevel('🏮', 750, '#1e40af'); break;
+                case 8:
+                    setInstruction(8, "Level 8: Daur Ulang Elektronik", "Teknologi Bersih! GESER (Drag) barang elektronik bekas ke Tong Daur Ulang.", "♻️");
+                    createDragDropLevel('♻️', ['🔋', '📱', '💻'], 8, '#e0f2fe'); break;
+                case 9:
+                    setInstruction(10, "Level 9: Kotak Sedekah", "KLIK KIRI 2 KALI (Double Click) pada kotak untuk menyebarkan cinta dan sedekah.", "🖱️🖱️");
+                    createDoubleClickLevel('📦', '💖', 10, '#fce7f3'); break;
+                case 10:
+                    setInstruction(12, "Level 10: Irigasi Tetes", "Teknologi Pertanian! KLIK KANAN di padang pasir untuk mengalirkan air.", "💧");
+                    createRightClickLevel('🏜️', '💧', 12, '#fef08a'); break;
+
+                // TEMA 11-15: Tantangan Lebih Cepat
+                case 11:
+                    setInstruction(12, "Level 11: Timba Air Sumur", "Persediaan Wudhu! ARAHKAN mouse ke ember, lalu GULIR RODA MOUSE (Scroll) untuk menarik air!", "🖱️↕️");
+                    createScrollLevel('🪣', '💧', 12, '#e0f2fe'); break;
+                case 12:
+                    setInstruction(15, "Level 12: Bangun Masjid", "KLIK KIRI pada batu bata yang muncul untuk membangun dinding Masjid.", "🖱️");
+                    createClickLevel('🧱', 650, '#d1fae5'); break;
+                case 13:
+                    setInstruction(10, "Level 13: Siapkan Buka Puasa", "GESER (Drag) makanan dan minuman ke Piring kosong.", "🍽️");
+                    createDragDropLevel('🍽️', ['🍚', '🍗', '🍲', '🥛'], 10, '#ffedd5'); break;
+                case 14:
+                    setInstruction(12, "Level 14: Perbaiki Robot Bersih", "KLIK KIRI 2 KALI pada mesin rusak untuk mengubahnya menjadi Robot.", "🤖");
+                    createDoubleClickLevel('⚙️', '🤖', 12, '#e2e8f0'); break;
+                case 15:
+                    setInstruction(15, "Level 15: Taman Bunga Mekar", "Lingkungan Indah! KLIK KANAN pada bibit tanaman agar bunganya mekar.", "🌻");
+                    createRightClickLevel('🌱', '🌻', 15, '#bbf7d0'); break;
+
+                // TEMA 16-20: Misi Terakhir (Cepat & Seru)
+                case 16:
+                    setInstruction(15, "Level 16: Putar Turbin Angin", "Energi Terbarukan! ARAHKAN mouse ke baling-baling, lalu GULIR RODA MOUSE untuk hasilkan listrik!", "🖱️↕️");
+                    createScrollLevel('🪁', '⚡', 15, '#dbeafe'); break;
+                case 17:
+                    setInstruction(15, "Level 17: Drone Penebar Bibit", "Tangkap drone pintar! KLIK KIRI dengan cepat sebelum drone terbang lagi.", "🖱️");
+                    createClickLevel('🚁', 550, '#f3f4f6'); break;
+                case 18:
+                    setInstruction(10, "Level 18: Rak Al-Quran", "Rapikan perpustakaan masjid! GESER (Drag) buku-buku ke Rak Buku besar.", "📚");
+                    createDragDropLevel('📚', ['📗', '📘', '📙'], 10, '#fefce8'); break;
+                case 19:
+                    setInstruction(15, "Level 19: Lampu Jalan Tenaga Surya", "Malam tiba! KLIK KIRI 2 KALI untuk menyalakan lampu pintar di jalanan.", "💡");
+                    createDoubleClickLevel('🏮', '💡', 15, '#172554'); break;
+                case 20:
+                    setInstruction(15, "Level 20: Kembang Api Idul Fitri!", "Malam Kemenangan! KLIK KANAN pada petasan untuk meledakkan kembang api indah!", "🎆");
+                    createRightClickLevel('🧨', '🎆', 15, '#0f172a'); break;
+                
+                // TEMA 21-30: Level Master (Tantangan Terakhir)
+                case 21:
+                    setInstruction(25, "Level 21: Bersihkan Lautan", "Banyak sampah plastik! GESER MOUSE dengan cepat ke semua kantong plastik di laut.", "↔️");
+                    createHoverLevel('🛍️', 25, '#0284c7', false); break;
+                case 22:
+                    setInstruction(15, "Level 22: Tangkap Bintang Jatuh", "Malam yang berkah! KLIK KIRI dengan cepat pada bintang jatuh.", "🖱️");
+                    createClickLevel('🌠', 450, '#1e3a8a'); break;
+                case 23:
+                    setInstruction(12, "Level 23: Mesin Daur Ulang", "Sortir sampah! GESER (Drag) botol dan gelas ke Mesin Pabrik Daur Ulang.", "🏭");
+                    createDragDropLevel('🏭', ['🧴', '🥤'], 12, '#a7f3d0'); break;
+                case 24:
+                    setInstruction(15, "Level 24: Baca Buku Hadits", "Perbanyak ilmu! KLIK KIRI 2 KALI untuk membuka buku-buku biru ini.", "🖱️🖱️");
+                    createDoubleClickLevel('📘', '📜', 15, '#fbcfe8'); break;
+                case 25:
+                    setInstruction(15, "Level 25: Tanam Pohon Kurma", "Hijaukan gurun! KLIK KANAN pada padang pasir untuk menumbuhkan pohon kurma.", "🌴");
+                    createRightClickLevel('🏜️', '🌴', 15, '#fde68a'); break;
+                case 26:
+                    setInstruction(15, "Level 26: Teleskop Hilal", "Cari bulan baru! ARAHKAN mouse ke teleskop, lalu GULIR RODA MOUSE (Scroll) untuk melihat bulan!", "🖱️↕️");
+                    createScrollLevel('🔭', '🌙', 15, '#0f172a'); break;
+                case 27:
+                    setInstruction(30, "Level 27: Maksimalkan Panel Surya", "Hapus awan mendung agar matahari bersinar penuh! GESER MOUSE dengan super cepat!", "↔️");
+                    createHoverLevel('☁️', 30, '#fef08a', true); break;
+                case 28:
+                    setInstruction(15, "Level 28: Panen Zaitun", "KLIK KIRI sangat cepat pada buah zaitun yang muncul sekejap mata!", "🖱️");
+                    createClickLevel('🫒', 400, '#d9f99d'); break;
+                case 29:
+                    setInstruction(18, "Level 29: Satelit Pemantau Bumi", "Pantau hutan dari luar angkasa! KLIK KIRI 2 KALI untuk mengaktifkan satelit.", "🛰️");
+                    createDoubleClickLevel('🛰️', '🌍', 18, '#172554'); break;
+                case 30:
+                    setInstruction(20, "Level 30: Buka Hadiah Lebaran!", "Level Terakhir! KLIK KANAN pada semua kotak hadiah untuk merayakannya!", "🎁");
+                    createRightClickLevel('🎁', '🎉', 20, '#fce7f3'); break;
+            }
+        }
+
+        // --- FUNGSI GALERI (MODAL) ---
+        const photoModal = document.getElementById('photo-modal');
+        const modalImg = document.getElementById('modal-img');
+        const modalCaption = document.getElementById('modal-caption');
+
+        function openModal(src, caption) {
+            modalImg.src = src;
+            modalCaption.innerText = caption;
+            photoModal.classList.remove('hidden');
+        }
+
+        function closeModal() {
+            photoModal.classList.add('hidden');
+        }
+
+    </script>
+</body>
+</html>
