@@ -355,7 +355,9 @@
                         }
                     };
                     gameArea.appendChild(item);
-                    setTimeout(() => { if (item.parentNode && !item.classList.contains('pop-out')) item.remove(); }, intervalMs * 1.5);
+                    
+                    // Durasi hilang diperlama menjadi 4x lipat dari jeda kemunculan (sebelumnya hanya 1.5x)
+                    setTimeout(() => { if (item.parentNode && !item.classList.contains('pop-out')) item.remove(); }, intervalMs * 4);
                 }
             }, intervalMs);
         }
